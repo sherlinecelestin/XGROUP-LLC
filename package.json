@@ -118,6 +118,7 @@
     "domutils": "^3.2.2",
     "dot-prop": "^9.0.0",
     "dotenv": "^16.6.1",
+    "drizzle-kit": "^1.0.0-beta.22",
     "drizzle-orm": "^1.0.0-beta.22",
     "dunder-proto": "^1.0.1",
     "eastasianwidth": "^0.2.0",
@@ -531,7 +532,6 @@
   "license": "ISC",
   "devDependencies": {
     "@netlify/functions": "^5.3.0",
-    "drizzle-kit": "^1.0.0-beta.22",
-    "typescript": "^6.0.3"
+    "typescript": "^5.9.0"
   }
 }

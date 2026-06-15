@@ -181,28 +181,6 @@ export const avatars = pgTable("avatars", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Remboursements marketplace
-export const refunds = pgTable("refunds", {
-  id: serial().primaryKey(),
-  orderId: integer("order_id").notNull(),
-  buyerUsername: text("buyer_username").notNull(),
-  sellerUsername: text("seller_username").notNull(),
-  amount: integer().notNull(),
-  reason: text().notNull(),
-  status: text().default("pending").notNull(), // pending | approved | refused
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Transferts wallet à wallet
-export const transfers = pgTable("transfers", {
-  id: serial().primaryKey(),
-  fromUsername: text("from_username").notNull(),
-  toUsername: text("to_username").notNull(),
-  amount: integer().notNull(),
-  note: text().default(""),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
 // Notifications
 export const notifications = pgTable("notifications", {
   id: serial().primaryKey(),
