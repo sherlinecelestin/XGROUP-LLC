@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transfert — XGROUP LLC</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+.history-row{padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:0.85rem;}
+.sent{color:var(--danger);}
+.received{color:var(--success);}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">Accueil</a>
+  <a href="social.html">Réseau Social</a>
+  <a href="spin.html">Spin</a>
+  <a href="marketplace.html">Marketplace</a>
+  <a href="links.html">Liens</a>
+  <a href="payment.html">Paiement</a>
+  <a href="withdraw.html">Retrait</a>
+  <a href="transfer.html">💸 Transfert</a>
+  <a href="motivation.html">Motivation</a>
+  <a href="admin.html">Admin</a>
+</nav>
+<header class="site-header"><h1>XGROUP LLC</h1><p>💸 Transfert Wallet à Wallet</p></header>
+<main class="container">
+  <div id="login-prompt" class="container-sm" style="margin:0 auto;">
+    <div class="card text-center">
+      <div style="font-size:3rem;margin-bottom:12px;">💸</div>
+      <h2 style="color:var(--blue);margin-bottom:8px;">Transfert d'argent</h2>
+      <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:20px;">Connectez-vous pour transférer</p>
+      <a href="social.html" class="btn btn-primary">Connexion</a>
+    </div>
+  </div>
+  <div id="transfer-section" class="hidden">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;" class="grid-2-transfer">
+      <div class="card">
+        <h3 style="color:var(--blue);font-size:0.95rem;margin-bottom:4px;">💸 Envoyer des GDS</h3>
+        <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:16px;">Votre solde : <strong style="color:var(--blue);" id="my-balance">0</strong> GDS</p>
+        <div id="transfer-alert"></div>
+        <div class="form-group">
+          <label>Nom d'utilisateur du destinataire</label>
+          <input type="text" id="to-username" placeholder="pseudo_destinataire">
+        </div>
+        <div class="form-group">
+          <label>Montant (GDS)</label>
+          <input type="number" id="transfer-amount" min="1" placeholder="Ex: 100">
+        </div>
+        <div class="form-group">
+          <label>Note (optionnel)</label>
+          <input type="text" id="transfer-note" placeholder="Ex: Remboursement diner">
+        </div>
+        <button class="btn btn-primary w-full" onclick="sendTransfer()">💸 Envoyer</button>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--blue);font-size:0.9rem;margin-bottom:12px;">📜 Historique</h3>
+        <div id="transfer-history"><div style="color:var(--text-muted);font-size:0.82rem;">Chargement...</div></div>
+      </div>
+    </div>
+  </div>
+</main>
+<footer>WhatsApp : <a href="https://wa.me/50937081286">+50937081286</a></footer>
+<script>
+let currentUser = null;
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function fmtDate(d){return new Date(d).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});}
+
+async function sendTransfer() {
+  const alertEl = document.getElementById('transfer-alert');
+  alertEl.innerHTML = '';
+  const toUsername = document.getElementById('to-username').value.trim();
+  const amount = parseInt(document.getElementById('transfer-amount').value);
+  const note = document.getElementById('transfer-note').value.trim();
+  if (!toUsername || !amount || amount <= 0) {
+    alertEl.innerHTML = '<div class="alert alert-error">Destinataire et montant requis.</div>'; return;
+  }
+  const btn = document.querySelector('#transfer-section button');
+  btn.disabled = true; btn.textContent = '⏳ Envoi...';
+  try {
+    const res = await fetch('/api/transfers?action=send', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({fromUsername: currentUser.username, toUsername, amount, note})
+    });
+    const data = await res.json();
+    if (res.ok) {
+      document.getElementById('my-balance').textContent = data.newBalance;
+      currentUser.balance = data.newBalance;
+      sessionStorage.setItem('socialUser', JSON.stringify(currentUser));
+      alertEl.innerHTML = `<div class="alert alert-success">✅ ${amount} GDS envoyés à @${esc(toUsername)} !</div>`;
+      document.getElementById('to-username').value = '';
+      document.getElementById('transfer-amount').value = '';
+      document.getElementById('transfer-note').value = '';
+      loadHistory();
+    } else {
+      alertEl.innerHTML = `<div class="alert alert-error">❌ ${esc(data.error)}</div>`;
+    }
+  } catch { alertEl.innerHTML = '<div class="alert alert-error">Erreur réseau.</div>'; }
+  btn.disabled = false; btn.textContent = '💸 Envoyer';
+}
+
+async function loadHistory() {
+  try {
+    const res = await fetch(`/api/transfers?action=history&username=${encodeURIComponent(currentUser.username)}`);
+    const data = await res.json();
+    const el = document.getElementById('transfer-history');
+    if (!data.length) { el.innerHTML = '<div style="color:var(--text-muted);font-size:0.82rem;">Aucun transfert.</div>'; return; }
+    el.innerHTML = data.map(t => {
+      const isSent = t.fromUsername === currentUser.username;
+      return `<div class="history-row">
+        <div class="${isSent?'sent':'received'}" style="font-weight:700;">${isSent?'- Envoyé':'+ Reçu'} : ${t.amount} GDS</div>
+        <div style="font-size:0.78rem;">${isSent ? 'À @'+esc(t.toUsername) : 'De @'+esc(t.fromUsername)}</div>
+        ${t.note ? `<div style="font-size:0.75rem;color:var(--text-muted);">"${esc(t.note)}"</div>` : ''}
+        <div style="font-size:0.72rem;color:var(--text-muted);">${fmtDate(t.createdAt)}</div>
+      </div>`;
+    }).join('');
+  } catch {}
+}
+
+async function loadBalance() {
+  try {
+    const res = await fetch(`/api/users?action=balance&username=${encodeURIComponent(currentUser.username)}`);
+    const data = await res.json();
+    document.getElementById('my-balance').textContent = data.balance;
+    currentUser.balance = data.balance;
+  } catch {}
+}
+
+const saved = sessionStorage.getItem('socialUser');
+if (saved) {
+  currentUser = JSON.parse(saved);
+  document.getElementById('login-prompt').classList.add('hidden');
+  document.getElementById('transfer-section').classList.remove('hidden');
+  loadBalance();
+  loadHistory();
+}
+</script>
+
+<!-- OneSignal Push Notifications -->
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "6380264c-de65-4ba2-870a-7f9ac5ce8998",
+      notifyButton: { enable: false },
+      allowLocalhostAsSecureOrigin: true,
+    });
+    // Tag user si connecté
+    const saved = sessionStorage.getItem('socialUser');
+    if (saved) {
+      const user = JSON.parse(saved);
+      OneSignal.User.addTag("username", user.username);
+      OneSignal.login(user.username);
+    }
+  });
+</script>
+
+</body>
+</html>

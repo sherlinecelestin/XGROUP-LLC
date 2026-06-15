@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Motivation IA — XGROUP LLC</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+.motiv-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; margin-bottom:20px; }
+.motiv-btn { padding:12px 8px; border-radius:14px; border:1px solid var(--card-border); background:var(--card); color:var(--text); cursor:pointer; font-family:inherit; font-size:0.82rem; font-weight:500; text-align:center; transition:all 0.2s; }
+.motiv-btn:hover,.motiv-btn.active { background:var(--blue-glow); border-color:var(--blue); color:var(--blue); }
+.motiv-btn .icon { font-size:1.5rem; display:block; margin-bottom:4px; }
+.advice-box { background:var(--card); border:1px solid var(--blue); border-radius:16px; padding:20px; min-height:80px; line-height:1.7; font-size:0.92rem; }
+.spin-loader { display:inline-block; width:20px; height:20px; border:3px solid var(--blue); border-top-color:transparent; border-radius:50%; animation:spin 0.8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.chat-messages { max-height:320px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; margin-bottom:12px; }
+.motiv-msg-user { align-self:flex-end; background:linear-gradient(135deg,#003399,#0055cc); color:#fff; padding:10px 14px; border-radius:14px 14px 4px 14px; font-size:0.85rem; max-width:82%; }
+.motiv-msg-ai { align-self:flex-start; background:rgba(255,255,255,0.07); border:1px solid var(--card-border); padding:10px 14px; border-radius:14px 14px 14px 4px; font-size:0.85rem; max-width:85%; line-height:1.6; }
+.input-row { display:flex; gap:8px; }
+.input-row input { flex:1; }
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">Accueil</a>
+  <a href="social.html">Réseau Social</a>
+  <a href="spin.html">Spin</a>
+  <a href="marketplace.html">Marketplace</a>
+  <a href="links.html">Liens</a>
+  <a href="payment.html">Paiement</a>
+  <a href="withdraw.html">Retrait</a>
+  <a href="transfer.html">💸 Transfert</a>
+  <a href="motivation.html" class="active">Motivation</a>
+  <a href="admin.html">Admin</a>
+</nav>
+<header class="site-header">
+  <h1>XGROUP LLC</h1>
+  <p>🧠 Espace Motivation & Conseils IA (Gemini)</p>
+</header>
+<main class="container">
+  <div class="card mb-16">
+    <h2 style="color:var(--blue);font-size:1rem;margin-bottom:16px;">Choisissez un thème :</h2>
+    <div class="motiv-grid">
+      <button class="motiv-btn" onclick="getAdvice('motivation',this)"><span class="icon">🔥</span>Motivation</button>
+      <button class="motiv-btn" onclick="getAdvice('build',this)"><span class="icon">🏗️</span>Business</button>
+      <button class="motiv-btn" onclick="getAdvice('richesse',this)"><span class="icon">💰</span>Richesse</button>
+      <button class="motiv-btn" onclick="getAdvice('amour',this)"><span class="icon">❤️</span>Amour</button>
+      <button class="motiv-btn" onclick="getAdvice('couple',this)"><span class="icon">💑</span>Couple</button>
+      <button class="motiv-btn" onclick="getAdvice('celibataire',this)"><span class="icon">🕊️</span>Célibataire</button>
+      <button class="motiv-btn" onclick="getAdvice('sante',this)"><span class="icon">💪</span>Santé</button>
+      <button class="motiv-btn" onclick="getAdvice('famille',this)"><span class="icon">👨‍👩‍👧</span>Famille</button>
+      <button class="motiv-btn" onclick="getAdvice('succes',this)"><span class="icon">🏆</span>Succès</button>
+      <button class="motiv-btn" onclick="getAdvice('mental',this)"><span class="icon">🧘</span>Mental</button>
+      <button class="motiv-btn" onclick="getAdvice('investissement',this)"><span class="icon">📈</span>Invest</button>
+      <button class="motiv-btn" onclick="getAdvice('spiritualite',this)"><span class="icon">✨</span>Spiritualité</button>
+    </div>
+    <div id="advice-box" class="advice-box hidden">
+      <div id="advice-content"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="color:var(--blue);font-size:0.95rem;margin-bottom:4px;">💬 Parlez librement avec l'IA</h3>
+    <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:14px;">Posez n'importe quelle question sur la vie, le business, les relations…</p>
+    <div class="chat-messages" id="chat-messages"></div>
+    <div class="input-row">
+      <input type="text" id="chat-input" placeholder="Ex: Comment gérer le stress ?" onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="btn btn-primary" style="padding:10px 18px;" onclick="sendChat()">Envoyer</button>
+    </div>
+  </div>
+</main>
+<footer>WhatsApp : <a href="https://wa.me/50937081286">+50937081286</a></footer>
+<script>
+const THEMES = {
+  motivation:"Donne un conseil de motivation puissant et inspirant avec des exemples concrets pour quelqu'un en Haïti. Court et percutant (3-5 phrases).",
+  build:"Donne un conseil pratique pour créer un business ou un projet en Haïti ou ailleurs. Concis et actionnable.",
+  richesse:"Donne un conseil concret pour améliorer sa situation financière. Simple et direct.",
+  amour:"Donne un conseil sage sur l'amour et les relations romantiques. Bienveillant.",
+  couple:"Donne un conseil pour améliorer une relation de couple et gérer les conflits.",
+  celibataire:"Donne un conseil pour s'épanouir en étant célibataire et trouver l'amour.",
+  sante:"Donne un conseil pratique sur la santé physique ou le bien-être.",
+  famille:"Donne un conseil sur les relations familiales et la paix en famille.",
+  succes:"Donne un conseil puissant sur comment réussir dans la vie.",
+  mental:"Donne un conseil sur la santé mentale et comment rester positif.",
+  investissement:"Donne un conseil pratique sur l'investissement ou l'épargne.",
+  spiritualite:"Donne un conseil sur la spiritualité et la paix intérieure."
+};
+let chatHistory = [];
+
+async function callAI(prompt, history=[]) {
+  const res = await fetch('/api/ai', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ prompt, history })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Erreur IA');
+  return data.text;
+}
+
+async function getAdvice(theme, btn) {
+  document.querySelectorAll('.motiv-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const box = document.getElementById('advice-box');
+  const content = document.getElementById('advice-content');
+  box.classList.remove('hidden');
+  content.innerHTML = '<div class="spin-loader"></div> Génération en cours...';
+  try {
+    const text = await callAI(THEMES[theme]);
+    content.innerHTML = `<div style="color:var(--blue);font-size:0.78rem;margin-bottom:8px;font-weight:600;">💡 ${btn.textContent.trim()}</div>${text.replace(/\n/g,'<br>')}`;
+  } catch(e) {
+    content.innerHTML = `<span style="color:var(--danger)">❌ ${e.message}</span>`;
+  }
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const q = input.value.trim();
+  if (!q) return;
+  input.value = '';
+  const el = document.getElementById('chat-messages');
+  el.innerHTML += `<div class="motiv-msg-user">${esc(q)}</div>`;
+  const loadId = 'l'+Date.now();
+  el.innerHTML += `<div class="motiv-msg-ai" id="${loadId}"><div class="spin-loader"></div></div>`;
+  el.scrollTop = el.scrollHeight;
+  chatHistory.push({role:'user', content: q});
+  try {
+    const text = await callAI(q, chatHistory.slice(-10));
+    chatHistory.push({role:'assistant', content: text});
+    document.getElementById(loadId).innerHTML = text.replace(/\n/g,'<br>');
+  } catch(e) {
+    document.getElementById(loadId).innerHTML = `<span style="color:var(--danger)">❌ ${e.message}</span>`;
+  }
+  el.scrollTop = el.scrollHeight;
+}
+
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+document.getElementById('chat-input').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
+</script>
+
+<!-- OneSignal Push Notifications -->
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "6380264c-de65-4ba2-870a-7f9ac5ce8998",
+      notifyButton: { enable: false },
+      allowLocalhostAsSecureOrigin: true,
+    });
+    // Tag user si connecté
+    const saved = sessionStorage.getItem('socialUser');
+    if (saved) {
+      const user = JSON.parse(saved);
+      OneSignal.User.addTag("username", user.username);
+      OneSignal.login(user.username);
+    }
+  });
+</script>
+
+</body>
+</html>

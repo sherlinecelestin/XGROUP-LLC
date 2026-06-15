@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reset Mot de Passe — XGROUP LLC</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav>
+  <a href="index.html">Accueil</a>
+  <a href="social.html">Réseau Social</a>
+  <a href="spin.html">Spin</a>
+  <a href="marketplace.html">Marketplace</a>
+  <a href="links.html">Liens</a>
+  <a href="payment.html">Paiement</a>
+  <a href="withdraw.html">Retrait</a>
+  <a href="transfer.html">💸 Transfert</a>
+  <a href="motivation.html">Motivation</a>
+  <a href="admin.html">Admin</a>
+</nav>
+<header class="site-header">
+  <h1>XGROUP LLC</h1>
+  <p>Réinitialisation du mot de passe</p>
+</header>
+<main class="container-sm">
+  <div class="card">
+    <h2 style="color:var(--blue);font-size:1.1rem;margin-bottom:20px;">🔑 Réinitialiser votre mot de passe</h2>
+    <div id="reset-alert"></div>
+    <div id="reset-form">
+      <div class="form-group">
+        <label for="reset-username">Nom d'utilisateur</label>
+        <input type="text" id="reset-username" placeholder="mon_pseudo" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label for="reset-new-pw">Nouveau mot de passe</label>
+        <input type="password" id="reset-new-pw" placeholder="••••••••" autocomplete="new-password">
+      </div>
+      <div class="form-group">
+        <label for="reset-confirm-pw">Confirmer le nouveau mot de passe</label>
+        <input type="password" id="reset-confirm-pw" placeholder="••••••••" autocomplete="new-password">
+      </div>
+      <button class="btn btn-primary w-full" onclick="resetPassword()">🔄 Envoyer la demande</button>
+    </div>
+    <div id="reset-success" class="hidden" style="text-align:center;padding:20px;">
+      <div style="font-size:2.5rem;margin-bottom:12px;">⏳</div>
+      <h3 style="color:var(--blue);margin-bottom:8px;">Demande envoyée !</h3>
+      <p style="color:var(--text-muted);font-size:0.9rem;">Votre demande de réinitialisation a été transmise à l'administrateur. Il l'approuvera sous peu.</p>
+      <p style="margin-top:12px;font-size:0.85rem;">En cas d'urgence, contactez l'admin :<br>
+        <a href="https://wa.me/50937081286" style="color:var(--blue);">WhatsApp : +50937081286</a>
+      </p>
+    </div>
+    <p style="text-align:center;margin-top:16px;font-size:0.85rem;color:var(--text-muted);">
+      <a href="social.html" style="color:var(--blue);">← Retour à la connexion</a>
+    </p>
+  </div>
+</main>
+<footer>WhatsApp : <a href="https://wa.me/50937081286">+50937081286</a></footer>
+<script>
+async function resetPassword() {
+  const alertEl = document.getElementById('reset-alert');
+  alertEl.innerHTML = '';
+  const username = document.getElementById('reset-username').value.trim();
+  const newPw = document.getElementById('reset-new-pw').value;
+  const confirmPw = document.getElementById('reset-confirm-pw').value;
+  if (!username || !newPw || !confirmPw) { alertEl.innerHTML = '<div class="alert alert-error">Veuillez remplir tous les champs.</div>'; return; }
+  if (newPw !== confirmPw) { alertEl.innerHTML = '<div class="alert alert-error">Les mots de passe ne correspondent pas.</div>'; return; }
+  if (newPw.length < 4) { alertEl.innerHTML = '<div class="alert alert-error">Le mot de passe doit contenir au moins 4 caractères.</div>'; return; }
+  try {
+    const res = await fetch('/api/users?action=reset-password', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username, newPassword: newPw}) });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      document.getElementById('reset-form').classList.add('hidden');
+      document.getElementById('reset-success').classList.remove('hidden');
+    } else {
+      alertEl.innerHTML = `<div class="alert alert-error">${data.error || 'Erreur lors de la demande.'}</div>`;
+    }
+  } catch { alertEl.innerHTML = '<div class="alert alert-error">Erreur réseau. Réessayez.</div>'; }
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter') resetPassword(); });
+</script>
+
+<!-- OneSignal Push Notifications -->
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "6380264c-de65-4ba2-870a-7f9ac5ce8998",
+      notifyButton: { enable: false },
+      allowLocalhostAsSecureOrigin: true,
+    });
+    // Tag user si connecté
+    const saved = sessionStorage.getItem('socialUser');
+    if (saved) {
+      const user = JSON.parse(saved);
+      OneSignal.User.addTag("username", user.username);
+      OneSignal.login(user.username);
+    }
+  });
+</script>
+
+</body>
+</html>

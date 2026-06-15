@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marketplace — XGROUP LLC</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+.mkt-tabs { display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; }
+.mkt-tab { padding:9px 20px; border-radius:20px; border:1px solid var(--card-border); background:transparent; color:var(--text-muted); cursor:pointer; font-family:inherit; font-size:0.85rem; font-weight:500; transition:all 0.2s; }
+.mkt-tab.active, .mkt-tab:hover { background:var(--blue-glow); border-color:var(--blue); color:var(--blue); }
+
+/* Grille produits */
+.products-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:16px; }
+.product-card { background:var(--card); border:1px solid var(--card-border); border-radius:16px; overflow:hidden; transition:box-shadow 0.2s; }
+.product-card:hover { box-shadow:0 0 20px var(--blue-glow); }
+.product-img { width:100%; height:180px; object-fit:cover; background:#001133; display:flex; align-items:center; justify-content:center; color:var(--text-muted); font-size:2rem; }
+.product-img img { width:100%; height:180px; object-fit:cover; }
+.product-body { padding:14px; }
+.product-title { font-weight:700; font-size:0.92rem; margin-bottom:4px; }
+.product-desc { font-size:0.78rem; color:var(--text-muted); margin-bottom:10px; line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.product-price { font-size:1.1rem; font-weight:800; color:var(--blue); margin-bottom:10px; }
+.product-seller { font-size:0.72rem; color:var(--text-muted); margin-bottom:10px; }
+.product-my-badge { display:inline-block; font-size:0.7rem; padding:2px 8px; border-radius:10px; background:rgba(0,170,255,0.15); color:var(--blue); margin-bottom:8px; }
+.product-inactive { opacity:0.5; }
+
+/* Formulaire vente */
+.sell-form { max-width:500px; }
+.img-preview { width:100%; max-height:200px; object-fit:cover; border-radius:12px; margin-top:8px; display:none; }
+
+/* Modal confirmation achat */
+.confirm-modal { position:fixed; inset:0; background:rgba(0,0,0,0.85); display:flex; align-items:center; justify-content:center; z-index:200; }
+.confirm-box { background:var(--card); border:2px solid var(--blue); border-radius:20px; padding:28px; max-width:320px; width:90%; text-align:center; box-shadow:0 0 40px var(--blue-glow); }
+.confirm-amount { font-size:1.8rem; font-weight:800; color:var(--blue); margin:12px 0; }
+
+.balance-bar { background:rgba(0,170,255,0.08); border:1px solid var(--card-border); border-radius:12px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+.history-row { padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.05); font-size:0.85rem; }
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">Accueil</a>
+  <a href="social.html">Réseau Social</a>
+  <a href="spin.html">Spin</a>
+  <a href="marketplace.html" class="active">Marketplace</a>
+  <a href="links.html">Liens</a>
+  <a href="payment.html">Paiement</a>
+  <a href="withdraw.html">Retrait</a>
+  <a href="transfer.html">💸 Transfert</a>
+  <a href="motivation.html">Motivation</a>
+  <a href="admin.html">Admin</a>
+</nav>
+
+<header class="site-header">
+  <h1>XGROUP LLC</h1>
+  <p>🛒 Marketplace — Achetez et vendez avec votre wallet</p>
+</header>
+
+<main class="container">
+
+  <!-- LOGIN -->
+  <div id="mkt-login" class="container-sm" style="margin:0 auto;">
+    <div class="card text-center">
+      <div style="font-size:3rem;margin-bottom:12px;">🛒</div>
+      <h2 style="color:var(--blue);margin-bottom:8px;">Marketplace</h2>
+      <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:20px;">Connectez-vous pour acheter et vendre</p>
+      <a href="social.html" class="btn btn-primary">Connexion / Inscription</a>
+      <div style="margin-top:16px;"><button class="btn btn-secondary" onclick="loadPublicProducts()">👀 Voir les produits sans se connecter</button></div>
+    </div>
+  </div>
+
+  <!-- MARKETPLACE CONNECTÉ -->
+  <div id="mkt-main" class="hidden">
+
+    <!-- Balance bar -->
+    <div class="balance-bar">
+      <div>
+        <div style="font-size:0.78rem;color:var(--text-muted);">Connecté en tant que</div>
+        <div style="font-weight:600;" id="mkt-username">—</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:0.78rem;color:var(--text-muted);">Votre solde</div>
+        <div style="font-size:1.3rem;font-weight:800;color:var(--blue);"><span id="mkt-balance">0</span> GDS</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="mkt-tabs">
+      <button class="mkt-tab active" onclick="switchMktTab('browse', this)">🛍️ Parcourir</button>
+      <button class="mkt-tab" onclick="switchMktTab('sell', this)">📦 Vendre</button>
+      <button class="mkt-tab" onclick="switchMktTab('my-products', this)">🏪 Mes produits</button>
+      <button class="mkt-tab" onclick="switchMktTab('history', this)">📜 Historique</button>
+      <button class="mkt-tab" onclick="switchMktTab('refunds', this)">🔄 Remboursements</button>
+    </div>
+
+    <!-- BROWSE -->
+    <div id="tab-browse">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+        <h3 style="color:var(--blue);font-size:0.95rem;">🛍️ Produits disponibles</h3>
+        <input type="text" id="search-input" placeholder="🔍 Rechercher..." style="width:200px;padding:8px 12px;font-size:0.85rem;" oninput="filterProducts()">
+      </div>
+      <div id="browse-grid" class="products-grid">
+        <div style="color:var(--text-muted);text-align:center;padding:40px;grid-column:1/-1;">Chargement...</div>
+      </div>
+    </div>
+
+    <!-- SELL -->
+    <div id="tab-sell" class="hidden">
+      <div class="card sell-form">
+        <h3 style="color:var(--blue);font-size:0.95rem;margin-bottom:16px;">📦 Mettre un produit en vente</h3>
+        <div id="sell-alert"></div>
+        <div class="form-group">
+          <label>Titre du produit *</label>
+          <input type="text" id="sell-title" placeholder="Ex: iPhone 12 Pro Max">
+        </div>
+        <div class="form-group">
+          <label>Description *</label>
+          <textarea id="sell-desc" rows="3" placeholder="Décrivez votre produit..." style="width:100%;resize:vertical;font-family:inherit;font-size:0.88rem;"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Prix (GDS) *</label>
+          <input type="number" id="sell-price" min="1" placeholder="Ex: 500">
+        </div>
+        <div class="form-group">
+          <label>Photo du produit</label>
+          <input type="file" id="sell-img" accept="image/*" onchange="previewSellImg(event)" style="display:block;margin-bottom:8px;">
+          <img id="sell-img-preview" class="img-preview" src="" alt="Aperçu">
+        </div>
+        <div style="background:rgba(0,170,255,0.08);border-radius:10px;padding:12px;margin-bottom:16px;font-size:0.8rem;color:var(--text-muted);">
+          💡 Commission : XGROUP LLC prend <strong style="color:var(--blue);">5%</strong> sur chaque vente. Vous recevez <strong style="color:var(--blue);">95%</strong> du prix.
+        </div>
+        <button class="btn btn-primary w-full" onclick="createProduct()">📤 Publier le produit</button>
+      </div>
+    </div>
+
+    <!-- MY PRODUCTS -->
+    <div id="tab-my-products" class="hidden">
+      <h3 style="color:var(--blue);font-size:0.95rem;margin-bottom:16px;">🏪 Mes produits</h3>
+      <div id="my-products-grid" class="products-grid">
+        <div style="color:var(--text-muted);text-align:center;padding:40px;grid-column:1/-1;">Chargement...</div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div id="tab-history" class="hidden">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;" class="grid-history">
+        <div class="card">
+          <h3 style="color:var(--blue);font-size:0.9rem;margin-bottom:12px;">🛒 Mes achats</h3>
+          <div id="my-orders-list"><div style="color:var(--text-muted);font-size:0.85rem;">Chargement...</div></div>
+        </div>
+        <div class="card">
+          <h3 style="color:var(--blue);font-size:0.9rem;margin-bottom:12px;">💰 Mes ventes</h3>
+          <div id="my-sales-list"><div style="color:var(--text-muted);font-size:0.85rem;">Chargement...</div></div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- REFUNDS -->
+    <div id="tab-refunds" class="hidden">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div class="card">
+          <h3 style="color:var(--blue);font-size:0.9rem;margin-bottom:12px;">🔄 Mes demandes de remboursement</h3>
+          <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:12px;">Pour demander un remboursement, entrez l'ID de commande (visible dans votre historique).</p>
+          <div id="refund-alert"></div>
+          <div class="form-group"><label>ID de commande</label><input type="number" id="refund-order-id" placeholder="Ex: 42"></div>
+          <div class="form-group"><label>Raison</label><textarea id="refund-reason" rows="2" style="width:100%;font-family:inherit;font-size:0.85rem;" placeholder="Expliquez la raison..."></textarea></div>
+          <button class="btn btn-primary" onclick="requestRefund()">📤 Envoyer la demande</button>
+          <h4 style="color:var(--blue);font-size:0.85rem;margin:16px 0 8px;">Mes demandes :</h4>
+          <div id="my-refunds-list"><div style="color:var(--text-muted);font-size:0.82rem;">Chargement...</div></div>
+        </div>
+        <div class="card">
+          <h3 style="color:var(--blue);font-size:0.9rem;margin-bottom:12px;">📬 Demandes reçues (vendeur)</h3>
+          <div id="seller-refunds-list"><div style="color:var(--text-muted);font-size:0.82rem;">Chargement...</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PUBLIC (non connecté) -->
+  <div id="mkt-public" class="hidden">
+    <div style="text-align:center;margin-bottom:16px;">
+      <a href="social.html" class="btn btn-primary">🔑 Se connecter pour acheter</a>
+    </div>
+    <div id="public-grid" class="products-grid"></div>
+  </div>
+</main>
+
+<!-- Modal confirmation achat -->
+<div id="confirm-modal" class="confirm-modal hidden">
+  <div class="confirm-box">
+    <div style="font-size:2rem;">🛒</div>
+    <h3 style="margin-top:8px;" id="confirm-title">Confirmer l'achat</h3>
+    <div class="confirm-amount" id="confirm-price"></div>
+    <p style="font-size:0.82rem;color:var(--text-muted);" id="confirm-info"></p>
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button class="btn btn-secondary w-full" onclick="closeConfirm()">Annuler</button>
+      <button class="btn btn-primary w-full" id="confirm-btn" onclick="confirmBuy()">✅ Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<footer>WhatsApp : <a href="https://wa.me/50937081286">+50937081286</a></footer>
+
+<script>
+let currentUser = null;
+let allProducts = [];
+let pendingBuyProductId = null;
+
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmtDate(d) { if (!d) return ''; return new Date(d).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}); }
+
+function switchMktTab(tab, btn) {
+  ['browse','sell','my-products','history','refunds'].forEach(t => document.getElementById('tab-'+t).classList.add('hidden'));
+  document.querySelectorAll('.mkt-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.remove('hidden');
+  btn.classList.add('active');
+  if (tab === 'browse') loadProducts();
+  if (tab === 'my-products') loadMyProducts();
+  if (tab === 'history') loadHistory();
+  if (tab === 'refunds') loadRefunds();
+}
+
+/* ========== CHARGEMENT PRODUITS ========== */
+async function loadProducts() {
+  try {
+    const res = await fetch('/api/marketplace?action=list');
+    allProducts = await res.json();
+    renderProducts(allProducts, 'browse-grid', true);
+  } catch { document.getElementById('browse-grid').innerHTML = '<div style="color:var(--danger);grid-column:1/-1;">Erreur de chargement.</div>'; }
+}
+
+async function loadPublicProducts() {
+  document.getElementById('mkt-login').classList.add('hidden');
+  document.getElementById('mkt-public').classList.remove('hidden');
+  try {
+    const res = await fetch('/api/marketplace?action=list');
+    const prods = await res.json();
+    renderProducts(prods, 'public-grid', false);
+  } catch {}
+}
+
+function filterProducts() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const filtered = allProducts.filter(p => p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q));
+  renderProducts(filtered, 'browse-grid', true);
+}
+
+function renderProducts(prods, containerId, canBuy) {
+  const el = document.getElementById(containerId);
+  if (!prods.length) {
+    el.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:40px;grid-column:1/-1;">Aucun produit disponible pour le moment.</div>';
+    return;
+  }
+  el.innerHTML = prods.map(p => {
+    const isMine = currentUser && p.sellerUsername === currentUser.username;
+    const imgHtml = p.imageData
+      ? `<div class="product-img"><img src="${p.imageData}" alt="${esc(p.title)}"></div>`
+      : `<div class="product-img">📦</div>`;
+    const buyBtn = canBuy && currentUser && !isMine
+      ? `<button class="btn btn-primary w-full" style="font-size:0.82rem;padding:9px;margin-bottom:6px;" onclick="openConfirm(${p.id},'${esc(p.title)}',${p.price})">🛒 Acheter — ${p.price} GDS</button>
+         <a href="social.html" onclick="sessionStorage.setItem('chatTarget','${esc(p.sellerUsername)}')" class="btn btn-secondary w-full" style="font-size:0.78rem;padding:7px;display:block;text-align:center;">💬 Contacter le vendeur</a>`
+      : isMine
+      ? `<div style="font-size:0.78rem;color:var(--text-muted);text-align:center;padding:8px;">C'est votre produit</div>`
+      : `<a href="social.html" class="btn btn-secondary w-full" style="font-size:0.78rem;padding:7px;display:block;text-align:center;margin-top:6px;">💬 Contacter le vendeur</a>`;
+    return `<div class="product-card">
+      ${imgHtml}
+      <div class="product-body">
+        ${isMine ? '<span class="product-my-badge">Mon produit</span>' : ''}
+        <div class="product-title">${esc(p.title)}</div>
+        <div class="product-desc">${esc(p.description)}</div>
+        <div class="product-price">${p.price} GDS</div>
+        <div class="product-seller">Vendeur : @${esc(p.sellerUsername)}</div>
+        ${buyBtn}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ========== MES PRODUITS ========== */
+async function loadMyProducts() {
+  try {
+    const res = await fetch(`/api/marketplace?action=my-products&username=${encodeURIComponent(currentUser.username)}`);
+    const prods = await res.json();
+    const el = document.getElementById('my-products-grid');
+    if (!prods.length) {
+      el.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:40px;grid-column:1/-1;">Vous n\'avez aucun produit en vente.</div>';
+      return;
+    }
+    el.innerHTML = prods.map(p => {
+      const imgHtml = p.imageData
+        ? `<div class="product-img"><img src="${p.imageData}" alt="${esc(p.title)}"></div>`
+        : `<div class="product-img">📦</div>`;
+      const activeLabel = p.isActive
+        ? '<span style="color:var(--success);font-size:0.75rem;">● Actif</span>'
+        : '<span style="color:var(--danger);font-size:0.75rem;">● Inactif</span>';
+      return `<div class="product-card ${!p.isActive ? 'product-inactive' : ''}">
+        ${imgHtml}
+        <div class="product-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <div class="product-title">${esc(p.title)}</div>
+            ${activeLabel}
+          </div>
+          <div class="product-desc">${esc(p.description)}</div>
+          <div class="product-price">${p.price} GDS <span style="font-size:0.72rem;color:var(--text-muted);">→ vous recevez ${Math.floor(p.price*0.95)} GDS</span></div>
+          <button class="btn ${p.isActive ? 'btn-secondary' : 'btn-primary'} w-full" style="font-size:0.8rem;padding:8px;" onclick="toggleProduct(${p.id}, this)">
+            ${p.isActive ? '⏸️ Désactiver' : '▶️ Activer'}
+          </button>
+        </div>
+      </div>`;
+    }).join('');
+  } catch {}
+}
+
+async function toggleProduct(productId, btn) {
+  try {
+    const res = await fetch('/api/marketplace?action=toggle', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({productId, username: currentUser.username}) });
+    const data = await res.json();
+    if (data.ok) loadMyProducts();
+  } catch {}
+}
+
+/* ========== VENDRE ========== */
+let sellImgData = null;
+
+function previewSellImg(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    sellImgData = e.target.result;
+    const preview = document.getElementById('sell-img-preview');
+    preview.src = sellImgData;
+    preview.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function createProduct() {
+  const alertEl = document.getElementById('sell-alert');
+  alertEl.innerHTML = '';
+  const title = document.getElementById('sell-title').value.trim();
+  const desc = document.getElementById('sell-desc').value.trim();
+  const price = parseInt(document.getElementById('sell-price').value);
+  if (!title || !desc || !price || price <= 0) {
+    alertEl.innerHTML = '<div class="alert alert-error">Titre, description et prix sont requis.</div>';
+    return;
+  }
+  try {
+    const res = await fetch('/api/marketplace?action=create', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ username: currentUser.username, title, description: desc, price, imageData: sellImgData })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      alertEl.innerHTML = '<div class="alert alert-success">✅ Produit publié avec succès !</div>';
+      document.getElementById('sell-title').value = '';
+      document.getElementById('sell-desc').value = '';
+      document.getElementById('sell-price').value = '';
+      document.getElementById('sell-img').value = '';
+      document.getElementById('sell-img-preview').style.display = 'none';
+      sellImgData = null;
+      setTimeout(() => alertEl.innerHTML = '', 2000);
+    } else {
+      alertEl.innerHTML = `<div class="alert alert-error">${data.error}</div>`;
+    }
+  } catch { alertEl.innerHTML = '<div class="alert alert-error">Erreur réseau.</div>'; }
+}
+
+/* ========== ACHETER ========== */
+function openConfirm(productId, title, price) {
+  pendingBuyProductId = productId;
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-price').textContent = price + ' GDS';
+  const bal = parseInt(document.getElementById('mkt-balance').textContent);
+  const canAfford = bal >= price;
+  document.getElementById('confirm-info').textContent = canAfford
+    ? `Votre solde : ${bal} GDS → après achat : ${bal - price} GDS`
+    : `Solde insuffisant ! Vous avez ${bal} GDS mais le produit coûte ${price} GDS.`;
+  document.getElementById('confirm-btn').disabled = !canAfford;
+  document.getElementById('confirm-modal').classList.remove('hidden');
+}
+
+function closeConfirm() {
+  document.getElementById('confirm-modal').classList.add('hidden');
+  pendingBuyProductId = null;
+}
+
+async function confirmBuy() {
+  if (!pendingBuyProductId) return;
+  document.getElementById('confirm-btn').disabled = true;
+  document.getElementById('confirm-btn').textContent = '⏳ Traitement...';
+  try {
+    const res = await fetch('/api/marketplace?action=buy', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ buyerUsername: currentUser.username, productId: pendingBuyProductId })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      document.getElementById('mkt-balance').textContent = data.newBalance;
+      currentUser.balance = data.newBalance;
+      sessionStorage.setItem('socialUser', JSON.stringify(currentUser));
+      closeConfirm();
+      alert(`✅ Achat réussi ! Vous avez dépensé ${data.order.price} GDS.\nLe vendeur a reçu ${data.sellerAmount} GDS.\nVotre nouveau solde : ${data.newBalance} GDS`);
+      loadProducts();
+    } else {
+      document.getElementById('confirm-btn').disabled = false;
+      document.getElementById('confirm-btn').textContent = '✅ Confirmer';
+      alert(`❌ ${data.error}`);
+    }
+  } catch {
+    document.getElementById('confirm-btn').disabled = false;
+    document.getElementById('confirm-btn').textContent = '✅ Confirmer';
+    alert('Erreur réseau.');
+  }
+}
+
+/* ========== HISTORIQUE ========== */
+async function loadHistory() {
+  try {
+    const [ordersRes, salesRes] = await Promise.all([
+      fetch(`/api/marketplace?action=my-orders&username=${encodeURIComponent(currentUser.username)}`),
+      fetch(`/api/marketplace?action=my-sales&username=${encodeURIComponent(currentUser.username)}`)
+    ]);
+    const orders = await ordersRes.json();
+    const sales = await salesRes.json();
+
+    const ordersEl = document.getElementById('my-orders-list');
+    ordersEl.innerHTML = orders.length ? orders.map(o =>
+      `<div class="history-row">
+        <div style="font-weight:600;">${esc(o.productTitle)}</div>
+        <div style="color:var(--danger);font-weight:700;">-${o.price} GDS</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">Vendeur: @${esc(o.sellerUsername)} — ${fmtDate(o.createdAt)}</div>
+      </div>`
+    ).join('') : '<div style="color:var(--text-muted);font-size:0.82rem;">Aucun achat.</div>';
+
+    const salesEl = document.getElementById('my-sales-list');
+    salesEl.innerHTML = sales.length ? sales.map(s =>
+      `<div class="history-row">
+        <div style="font-weight:600;">${esc(s.productTitle)}</div>
+        <div style="color:var(--success);font-weight:700;">+${s.sellerAmount} GDS <span style="font-size:0.72rem;color:var(--text-muted);">(prix: ${s.price} GDS, commission: ${s.adminAmount} GDS)</span></div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">Acheteur: @${esc(s.buyerUsername)} — ${fmtDate(s.createdAt)}</div>
+      </div>`
+    ).join('') : '<div style="color:var(--text-muted);font-size:0.82rem;">Aucune vente.</div>';
+  } catch {}
+}
+
+
+/* ========== REMBOURSEMENTS ========== */
+async function requestRefund() {
+  const alertEl = document.getElementById('refund-alert');
+  alertEl.innerHTML = '';
+  const orderId = parseInt(document.getElementById('refund-order-id').value);
+  const reason = document.getElementById('refund-reason').value.trim();
+  if (!orderId || !reason) { alertEl.innerHTML = '<div class="alert alert-error">ID commande et raison requis.</div>'; return; }
+  try {
+    const res = await fetch('/api/refunds?action=request', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({orderId, buyerUsername: currentUser.username, reason})
+    });
+    const data = await res.json();
+    if (res.ok) {
+      alertEl.innerHTML = '<div class="alert alert-success">✅ Demande envoyée au vendeur !</div>';
+      document.getElementById('refund-order-id').value = '';
+      document.getElementById('refund-reason').value = '';
+      loadRefunds();
+    } else { alertEl.innerHTML = `<div class="alert alert-error">${data.error}</div>`; }
+  } catch { alertEl.innerHTML = '<div class="alert alert-error">Erreur réseau.</div>'; }
+}
+
+async function loadRefunds() {
+  try {
+    const [buyerRes, sellerRes] = await Promise.all([
+      fetch(`/api/refunds?action=list&username=${encodeURIComponent(currentUser.username)}&role=buyer`),
+      fetch(`/api/refunds?action=list&username=${encodeURIComponent(currentUser.username)}&role=seller`)
+    ]);
+    const buyerRefunds = await buyerRes.json();
+    const sellerRefunds = await sellerRes.json();
+
+    document.getElementById('my-refunds-list').innerHTML = buyerRefunds.length
+      ? buyerRefunds.map(r => {
+          const badge = r.status==='approved'?'<span style="color:var(--success)">✅ Approuvé</span>':r.status==='refused'?'<span style="color:var(--danger)">❌ Refusé</span>':'<span style="color:var(--text-muted)">⏳ En attente</span>';
+          return `<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:0.82rem;">
+            <div>Commande #${r.orderId} — ${r.amount} GDS ${badge}</div>
+            <div style="color:var(--text-muted);font-size:0.75rem;">"${esc(r.reason)}"</div>
+          </div>`;
+        }).join('')
+      : '<div style="color:var(--text-muted);font-size:0.82rem;">Aucune demande.</div>';
+
+    document.getElementById('seller-refunds-list').innerHTML = sellerRefunds.filter(r=>r.status==='pending').length
+      ? sellerRefunds.filter(r=>r.status==='pending').map(r =>
+          `<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:0.82rem;">
+            <div><strong>@${esc(r.buyerUsername)}</strong> — ${r.amount} GDS</div>
+            <div style="color:var(--text-muted);">"${esc(r.reason)}"</div>
+            <div style="display:flex;gap:6px;margin-top:6px;">
+              <button class="btn btn-success" style="padding:5px 10px;font-size:0.75rem;" onclick="handleRefund(${r.id},'approve')">✅ Approuver</button>
+              <button class="btn btn-danger" style="padding:5px 10px;font-size:0.75rem;" onclick="handleRefund(${r.id},'refuse')">❌ Refuser</button>
+            </div>
+          </div>`
+        ).join('')
+      : '<div style="color:var(--text-muted);font-size:0.82rem;">Aucune demande en attente.</div>';
+  } catch {}
+}
+
+async function handleRefund(refundId, action) {
+  const endpoint = action === 'approve' ? 'approve' : 'refuse';
+  const res = await fetch(`/api/refunds?action=${endpoint}`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({refundId, sellerUsername: currentUser.username})
+  });
+  const data = await res.json();
+  if (data.ok) {
+    if (action === 'approve') {
+      document.getElementById('mkt-balance').textContent = data.newBuyerBalance !== undefined ? currentUser.balance : currentUser.balance;
+      syncBalance();
+    }
+    loadRefunds();
+  }
+}
+
+
+/* ========== INIT ========== */
+async function syncBalance() {
+  try {
+    const res = await fetch(`/api/users?action=balance&username=${encodeURIComponent(currentUser.username)}`);
+    const data = await res.json();
+    document.getElementById('mkt-balance').textContent = data.balance;
+    currentUser.balance = data.balance;
+  } catch {}
+}
+
+// Gérer redirection chat depuis marketplace
+const chatRedirect = sessionStorage.getItem('chatTarget');
+if (chatRedirect) { sessionStorage.removeItem('chatTarget'); }
+
+const saved = sessionStorage.getItem('socialUser');
+if (saved) {
+  currentUser = JSON.parse(saved);
+  document.getElementById('mkt-login').classList.add('hidden');
+  document.getElementById('mkt-main').classList.remove('hidden');
+  document.getElementById('mkt-username').textContent = currentUser.username;
+  document.getElementById('mkt-balance').textContent = currentUser.balance || 0;
+  syncBalance();
+  loadProducts();
+}
+</script>
+
+<!-- OneSignal Push Notifications -->
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "6380264c-de65-4ba2-870a-7f9ac5ce8998",
+      notifyButton: { enable: false },
+      allowLocalhostAsSecureOrigin: true,
+    });
+    // Tag user si connecté
+    // Gérer redirection chat depuis marketplace
+const chatRedirect = sessionStorage.getItem('chatTarget');
+if (chatRedirect) { sessionStorage.removeItem('chatTarget'); }
+
+const saved = sessionStorage.getItem('socialUser');
+    if (saved) {
+      const user = JSON.parse(saved);
+      OneSignal.User.addTag("username", user.username);
+      OneSignal.login(user.username);
+    }
+  });
+</script>
+
+</body>
+</html>

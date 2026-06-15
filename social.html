@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Réseau Social — XGROUP LLC</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+.social-layout { display:grid; grid-template-columns:260px 1fr; gap:20px; align-items:start; }
+.user-list-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px; cursor:pointer; transition:background 0.2s; border-bottom:1px solid rgba(255,255,255,0.05); }
+.user-list-item:hover, .user-list-item.active { background:var(--blue-glow); }
+.avatar { width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,#0044aa,#00aaff); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:1rem; flex-shrink:0; color:#fff; }
+.chat-box { display:flex; flex-direction:column; height:460px; }
+.chat-messages { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:8px; }
+.msg { max-width:75%; padding:10px 14px; border-radius:14px; font-size:0.85rem; line-height:1.4; }
+.msg-out { align-self:flex-end; background:linear-gradient(135deg,var(--blue-dark),#003399); color:#fff; border-bottom-right-radius:4px; }
+.msg-in { align-self:flex-start; background:rgba(255,255,255,0.08); border:1px solid var(--card-border); border-bottom-left-radius:4px; }
+.msg small { display:block; font-size:0.7rem; opacity:0.6; margin-top:4px; }
+.chat-input { display:flex; gap:8px; padding:12px; border-top:1px solid var(--card-border); }
+.chat-input input { flex:1; }
+/* Feed posts */
+.tabs-social { display:flex; gap:8px; margin-bottom:16px; }
+.tab-s { padding:8px 18px; border-radius:20px; border:1px solid var(--card-border); background:transparent; color:var(--text-muted); cursor:pointer; font-family:inherit; font-size:0.85rem; font-weight:500; transition:all 0.2s; }
+.tab-s.active, .tab-s:hover { background:var(--blue-glow); border-color:var(--blue); color:var(--blue); }
+.post-card { background:var(--card); border:1px solid var(--card-border); border-radius:16px; padding:16px; margin-bottom:14px; }
+.post-header { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.post-img { width:100%; max-height:340px; object-fit:cover; border-radius:12px; margin:10px 0; }
+.post-actions { display:flex; gap:12px; margin-top:10px; align-items:center; }
+.post-action-btn { background:none; border:none; color:var(--text-muted); cursor:pointer; font-family:inherit; font-size:0.85rem; padding:4px 8px; border-radius:8px; transition:all 0.2s; display:flex; align-items:center; gap:4px; }
+.post-action-btn:hover { background:var(--blue-glow); color:var(--blue); }
+.post-action-btn.liked { color:#e74c3c; }
+.comments-section { margin-top:12px; border-top:1px solid var(--card-border); padding-top:10px; display:none; }
+.comments-section.open { display:block; }
+.comment-item { font-size:0.8rem; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.04); }
+.comment-input-row { display:flex; gap:8px; margin-top:8px; }
+.comment-input-row input { flex:1; font-size:0.82rem; padding:7px 12px; }
+.new-post-box { background:var(--card); border:1px solid var(--card-border); border-radius:16px; padding:16px; margin-bottom:16px; }
+.new-post-box textarea { width:100%; min-height:80px; resize:vertical; font-family:inherit; font-size:0.88rem; }
+.post-actions-bar { display:flex; gap:8px; margin-top:10px; align-items:center; flex-wrap:wrap; }
+.msg-img { max-width:200px; border-radius:10px; margin-top:4px; }
+
+.notif-badge { position:absolute; top:-4px; right:-4px; background:#e74c3c; color:#fff; font-size:0.65rem; font-weight:700; width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+.notif-btn { position:relative; display:inline-flex; }
+.avatar-upload { cursor:pointer; position:relative; }
+.avatar-upload:hover::after { content:'📷'; position:absolute; inset:0; background:rgba(0,0,0,0.6); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.2rem; }
+.voice-recording { background:rgba(231,76,60,0.2); border:1px solid #e74c3c; border-radius:12px; padding:10px 14px; display:flex; align-items:center; gap:10px; margin-top:8px; }
+.voice-dot { width:10px; height:10px; border-radius:50%; background:#e74c3c; animation:pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.notif-panel { position:fixed; top:60px; right:10px; width:320px; max-height:400px; overflow-y:auto; background:var(--card); border:1px solid var(--blue); border-radius:16px; box-shadow:0 0 30px rgba(0,0,0,0.5); z-index:500; padding:12px; }
+.notif-item { padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.05); font-size:0.82rem; cursor:pointer; }
+.notif-item.unread { background:rgba(0,100,255,0.08); border-radius:8px; padding:10px; }
+
+@media (max-width:700px) { .social-layout { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">Accueil</a>
+  <a href="social.html" class="active">Réseau Social</a>
+  <a href="spin.html">Spin</a>
+  <a href="marketplace.html">Marketplace</a>
+  <a href="links.html">Liens</a>
+  <a href="payment.html">Paiement</a>
+  <a href="withdraw.html">Retrait</a>
+  <a href="transfer.html">💸 Transfert</a>
+  <a href="motivation.html">Motivation</a>
+  <a href="admin.html">Admin</a>
+</nav>
+<header class="site-header">
+  <h1>XGROUP LLC</h1>
+  <p>Réseau Social &amp; Messagerie</p>
+</header>
+<main class="container">
+
+  <!-- AUTH -->
+  <div id="auth-section">
+    <div class="grid-2">
+      <div class="card">
+        <h2 style="color:var(--blue);font-size:1.1rem;margin-bottom:16px;">🔑 Connexion</h2>
+        <div id="login-alert"></div>
+        <div class="form-group"><label>Nom d'utilisateur</label><input type="text" id="login-username" placeholder="mon_pseudo"></div>
+        <div class="form-group"><label>Mot de passe</label><input type="password" id="login-password" placeholder="••••••••"></div>
+        <button class="btn btn-primary w-full" onclick="login()">Se connecter</button>
+        <p style="text-align:center;margin-top:12px;font-size:0.82rem;color:var(--text-muted);">
+          <a href="reset.html" style="color:var(--blue);">Mot de passe oublié ?</a>
+        </p>
+      </div>
+      <div class="card">
+        <h2 style="color:var(--blue);font-size:1.1rem;margin-bottom:16px;">📝 Inscription</h2>
+        <div id="reg-alert"></div>
+        <div class="form-group"><label>Nom d'utilisateur</label><input type="text" id="reg-username" placeholder="mon_pseudo"></div>
+        <div class="form-group"><label>Numéro</label><input type="tel" id="reg-phone" placeholder="+509..."></div>
+        <div class="form-group"><label>Nom complet</label><input type="text" id="reg-name" placeholder="Jean Dupont"></div>
+        <div class="form-group"><label>Adresse exacte</label><input type="text" id="reg-address" placeholder="Rue Pavée, Port-au-Prince"></div>
+        <div class="form-group"><label>Mot de passe</label><input type="password" id="reg-password" placeholder="••••••••"></div>
+        <button class="btn btn-primary w-full" onclick="register()">Créer mon compte</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOCIAL -->
+  <div id="social-section" class="hidden">
+    <!-- Profile bar -->
+    <div class="card mb-16" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+      <div class="avatar avatar-upload" id="my-avatar" onclick="document.getElementById('avatar-upload-input').click()" title="Changer photo de profil">?</div>
+      <input type="file" id="avatar-upload-input" accept="image/*" style="display:none;" onchange="uploadAvatar(event)">
+      <div style="flex:1">
+        <div style="font-weight:600;" id="my-display-name">—</div>
+        <div style="font-size:0.8rem;color:var(--text-muted);" id="my-username-disp">@—</div>
+        <div style="font-size:0.8rem;color:var(--blue);" id="my-balance-disp">Solde: — GDS</div>
+      </div>
+      <button class="btn btn-secondary" style="padding:8px 14px;font-size:0.78rem;" onclick="toggleProfile()">✏️ Profil</button>
+      <div class="notif-btn" style="position:relative;">
+        <button class="btn btn-secondary" style="padding:8px 14px;font-size:0.78rem;" onclick="toggleNotifs()">🔔 <span id="notif-count" style="display:none;"></span></button>
+        <span class="notif-badge hidden" id="notif-badge">0</span>
+      </div>
+      <button class="btn btn-secondary" style="padding:8px 14px;font-size:0.78rem;" onclick="socialLogout()">Déconnexion</button>
+    </div>
+
+    <!-- Profile edit -->
+    <div id="profile-edit" class="card hidden mb-16">
+      <h3 style="color:var(--blue);font-size:0.95rem;margin-bottom:12px;">✏️ Modifier mon profil</h3>
+      <div id="profile-alert"></div>
+      <div class="form-group"><label>Nom complet</label><input type="text" id="edit-name"></div>
+      <div class="form-group"><label>Numéro</label><input type="tel" id="edit-phone"></div>
+      <div class="form-group"><label>Adresse</label><input type="text" id="edit-address"></div>
+      <button class="btn btn-primary" onclick="saveProfile()">💾 Sauvegarder</button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs-social">
+      <button class="tab-s active" onclick="switchSocialTab('feed', this)">📰 Feed</button>
+      <button class="tab-s" onclick="switchSocialTab('chat', this)">💬 Messages</button>
+    </div>
+
+    <!-- FEED TAB -->
+    <div id="tab-feed">
+      <!-- Nouveau post -->
+      <div class="new-post-box">
+        <div style="display:flex;gap:10px;align-items:flex-start;">
+          <div class="avatar" id="post-avatar" style="width:34px;height:34px;font-size:0.85rem;">?</div>
+          <textarea id="post-text" placeholder="Partagez quelque chose..."></textarea>
+        </div>
+        <div id="post-img-preview" style="margin-top:8px;display:none;">
+          <img id="post-img-thumb" src="" style="max-height:120px;border-radius:8px;">
+          <button onclick="clearPostImg()" style="margin-left:8px;background:none;border:none;color:var(--text-muted);cursor:pointer;">✕</button>
+        </div>
+        <input type="file" id="post-img-input" accept="image/*" style="display:none;" onchange="previewPostImg(event)">
+        <div class="post-actions-bar">
+          <button class="btn btn-secondary" style="padding:8px 14px;font-size:0.82rem;" onclick="document.getElementById('post-img-input').click()">🖼️ Photo</button>
+          <button class="btn btn-primary" style="padding:8px 20px;font-size:0.85rem;" onclick="createPost()">📤 Publier</button>
+        </div>
+      </div>
+      <!-- Posts -->
+      <div id="posts-feed">
+        <div style="text-align:center;color:var(--text-muted);padding:30px;">Chargement...</div>
+      </div>
+    </div>
+
+    <!-- CHAT TAB -->
+    <div id="tab-chat" class="hidden">
+      <div class="social-layout">
+        <div class="card" style="padding:16px;">
+          <h3 style="color:var(--blue);font-size:0.9rem;margin-bottom:12px;">👥 Utilisateurs</h3>
+          <div id="user-list">Chargement...</div>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div id="no-chat" style="display:flex;align-items:center;justify-content:center;height:300px;color:var(--text-muted);font-size:0.9rem;">
+            👈 Sélectionnez un utilisateur pour chatter
+          </div>
+          <div id="chat-container" class="hidden">
+            <div style="padding:14px 16px;border-bottom:1px solid var(--card-border);display:flex;align-items:center;gap:10px;background:rgba(0,0,0,0.3);">
+              <div class="avatar" id="chat-avatar" style="width:34px;height:34px;font-size:0.85rem;">?</div>
+              <div>
+                <div style="font-weight:600;font-size:0.9rem;" id="chat-username-disp">—</div>
+                <div style="font-size:0.75rem;color:var(--blue);">En ligne</div>
+              </div>
+            </div>
+            <div class="chat-box">
+              <div class="chat-messages" id="chat-messages"></div>
+              <div class="chat-input">
+                <input type="text" id="msg-input" placeholder="Écrire un message..." onkeydown="if(event.key==='Enter') sendMessage()">
+                <button class="btn btn-primary" style="padding:10px 16px;" onclick="sendMessage()">➤</button>
+                <button class="btn btn-secondary" style="padding:10px 14px;" onclick="sendVoice()" title="Message vocal">🎤</button>
+                <button class="btn btn-secondary" style="padding:10px 14px;" onclick="triggerImageChat()" title="Envoyer image">🖼️</button>
+                <input type="file" id="chat-img-input" accept="image/*" style="display:none;" onchange="sendImage(event)">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<!-- Notifications Panel -->
+<div id="notif-panel" class="notif-panel hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+    <strong style="color:var(--blue);font-size:0.9rem;">🔔 Notifications</strong>
+    <button onclick="markAllRead()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.78rem;">Tout marquer lu</button>
+  </div>
+  <div id="notif-list"><div style="color:var(--text-muted);font-size:0.82rem;text-align:center;padding:20px;">Chargement...</div></div>
+</div>
+
+</main>
+<footer>WhatsApp : <a href="https://wa.me/50937081286">+50937081286</a></footer>
+
+<script>
+let currentUser = null;
+let chatTarget = null;
+let chatInterval = null;
+let feedInterval = null;
+let postImgData = null;
+
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmtTime(d) { if (!d) return ''; return new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); }
+function fmtDate(d) { if (!d) return ''; return new Date(d).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}); }
+
+function switchSocialTab(tab, btn) {
+  document.getElementById('tab-feed').classList.add('hidden');
+  document.getElementById('tab-chat').classList.add('hidden');
+  document.querySelectorAll('.tab-s').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.remove('hidden');
+  btn.classList.add('active');
+  if (tab === 'chat') loadUsers();
+  if (tab === 'feed') loadFeed();
+}
+
+async function login() {
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value;
+  const alertEl = document.getElementById('login-alert');
+  if (!username || !password) { alertEl.innerHTML = '<div class="alert alert-error">Remplissez tous les champs.</div>'; return; }
+  try {
+    const res = await fetch('/api/users?action=login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ username, password }) });
+    const data = await res.json();
+    if (res.ok) { currentUser = data; sessionStorage.setItem('socialUser', JSON.stringify(data)); showSocial(); }
+    else alertEl.innerHTML = `<div class="alert alert-error">${esc(data.error)}</div>`;
+  } catch { alertEl.innerHTML = '<div class="alert alert-error">Erreur réseau.</div>'; }
+}
+
+async function register() {
+  const username = document.getElementById('reg-username').value.trim();
+  const phone = document.getElementById('reg-phone').value.trim();
+  const name = document.getElementById('reg-name').value.trim();
+  const address = document.getElementById('reg-address').value.trim();
+  const password = document.getElementById('reg-password').value;
+  const alertEl = document.getElementById('reg-alert');
+  if (!username||!phone||!name||!address||!password) { alertEl.innerHTML='<div class="alert alert-error">Tous les champs sont requis.</div>'; return; }
+  try {
+    const res = await fetch('/api/users?action=register', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username,phone,name,address,password}) });
+    const data = await res.json();
+    if (res.ok) { currentUser = data; sessionStorage.setItem('socialUser', JSON.stringify(data)); showSocial(); }
+    else alertEl.innerHTML = `<div class="alert alert-error">${esc(data.error)}</div>`;
+  } catch { alertEl.innerHTML='<div class="alert alert-error">Erreur réseau.</div>'; }
+}
+
+function socialLogout() {
+  sessionStorage.removeItem('socialUser');
+  currentUser = null; chatTarget = null;
+  if (chatInterval) clearInterval(chatInterval);
+  if (feedInterval) clearInterval(feedInterval);
+  document.getElementById('auth-section').classList.remove('hidden');
+  document.getElementById('social-section').classList.add('hidden');
+}
+
+function showSocial() {
+  document.getElementById('auth-section').classList.add('hidden');
+  document.getElementById('social-section').classList.remove('hidden');
+  const av = currentUser.username.charAt(0).toUpperCase();
+  document.getElementById('my-avatar').textContent = av;
+  document.getElementById('post-avatar').textContent = av;
+  document.getElementById('my-display-name').textContent = currentUser.name;
+  document.getElementById('my-username-disp').textContent = '@' + currentUser.username;
+  document.getElementById('my-balance-disp').textContent = 'Solde: ' + (currentUser.balance || 0) + ' GDS';
+  document.getElementById('edit-name').value = currentUser.name || '';
+  document.getElementById('edit-phone').value = currentUser.phone || '';
+  document.getElementById('edit-address').value = currentUser.address || '';
+  // Sync droits depuis serveur
+  syncUserRights();
+  loadMyAvatar();
+  loadFeed();
+  loadNotifCount();
+  if (feedInterval) clearInterval(feedInterval);
+  feedInterval = setInterval(loadFeed, 15000);
+  setInterval(loadNotifCount, 30000);
+}
+
+async function syncUserRights() {
+  try {
+    const res = await fetch(`/api/users?action=balance&username=${encodeURIComponent(currentUser.username)}`);
+    const data = await res.json();
+    currentUser.canUseVoice = data.canUseVoice;
+    currentUser.canUseImage = data.canUseImage;
+    currentUser.balance = data.balance;
+    document.getElementById('my-balance-disp').textContent = 'Solde: ' + data.balance + ' GDS';
+    sessionStorage.setItem('socialUser', JSON.stringify(currentUser));
+  } catch {}
+}
+
+function toggleProfile() { document.getElementById('profile-edit').classList.toggle('hidden'); }
+
+async function saveProfile() {
+  const name = document.getElementById('edit-name').value.trim();
+  const phone = document.getElementById('edit-phone').value.trim();
+  const address = document.getElementById('edit-address').value.trim();
+  const alertEl = document.getElementById('profile-alert');
+  try {
+    const res = await fetch('/api/users?action=update', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username:currentUser.username,name,phone,address}) });
+    const data = await res.json();
+    if (res.ok) {
+      currentUser = {...currentUser,...data};
+      sessionStorage.setItem('socialUser', JSON.stringify(currentUser));
+      document.getElementById('my-display-name').textContent = currentUser.name;
+      alertEl.innerHTML = '<div class="alert alert-success">✅ Profil mis à jour.</div>';
+      setTimeout(() => { alertEl.innerHTML=''; document.getElementById('profile-edit').classList.add('hidden'); }, 1500);
+    } else alertEl.innerHTML = `<div class="alert alert-error">${esc(data.error)}</div>`;
+  } catch { alertEl.innerHTML='<div class="alert alert-error">Erreur réseau.</div>'; }
+}
+
+/* ========== FEED ========== */
+async function loadFeed() {
+  try {
+    const res = await fetch('/api/posts');
+    const posts = await res.json();
+    const el = document.getElementById('posts-feed');
+    if (!posts.length) { el.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:30px;">Aucune publication. Soyez le premier !</div>'; return; }
+    el.innerHTML = posts.map(p => renderPost(p)).join('');
+  } catch {}
+}
+
+function renderPost(p) {
+  const liked = p.likes && p.likes.includes(currentUser.username);
+  const likeCount = p.likes ? p.likes.length : 0;
+  const commentCount = p.comments ? p.comments.length : 0;
+  const imgHtml = p.imageData ? `<img class="post-img" src="${p.imageData}" alt="post">` : '';
+  const commentsHtml = p.comments ? p.comments.map(c =>
+    `<div class="comment-item"><strong style="color:var(--blue);">@${esc(c.username)}</strong> ${esc(c.content)} <small style="color:var(--text-muted);">${fmtTime(c.createdAt)}</small></div>`
+  ).join('') : '';
+  return `<div class="post-card" id="post-${p.id}">
+    <div class="post-header">
+      <div class="avatar" style="width:34px;height:34px;font-size:0.85rem;">${p.username.charAt(0).toUpperCase()}</div>
+      <div>
+        <div style="font-weight:600;font-size:0.88rem;">@${esc(p.username)}</div>
+        <div style="font-size:0.72rem;color:var(--text-muted);">${fmtDate(p.createdAt)}</div>
+      </div>
+    </div>
+    <div style="font-size:0.88rem;line-height:1.5;">${esc(p.content)}</div>
+    ${imgHtml}
+    <div class="post-actions">
+      <button class="post-action-btn ${liked ? 'liked' : ''}" onclick="toggleLike(${p.id}, this)">
+        ❤️ <span class="like-count">${likeCount}</span>
+      </button>
+      <button class="post-action-btn" onclick="toggleComments(${p.id})">
+        💬 ${commentCount} commentaire${commentCount !== 1 ? 's' : ''}
+      </button>
+    </div>
+    <div class="comments-section" id="comments-${p.id}">
+      <div id="comments-list-${p.id}">${commentsHtml}</div>
+      <div class="comment-input-row">
+        <input type="text" id="comment-input-${p.id}" placeholder="Ajouter un commentaire..." onkeydown="if(event.key==='Enter') addComment(${p.id})">
+        <button class="btn btn-primary" style="padding:7px 14px;font-size:0.8rem;" onclick="addComment(${p.id})">Envoyer</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleComments(postId) {
+  const el = document.getElementById('comments-' + postId);
+  el.classList.toggle('open');
+}
+
+async function toggleLike(postId, btn) {
+  try {
+    const res = await fetch('/api/posts?action=like', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({postId, username: currentUser.username}) });
+    const data = await res.json();
+    if (res.ok) {
+      btn.classList.toggle('liked', data.liked);
+      btn.querySelector('.like-count').textContent = data.count;
+    }
+  } catch {}
+}
+
+async function addComment(postId) {
+  const input = document.getElementById('comment-input-' + postId);
+  const content = input.value.trim();
+  if (!content) return;
+  input.value = '';
+  try {
+    const res = await fetch('/api/posts?action=comment', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({postId, username: currentUser.username, content}) });
+    const comment = await res.json();
+    if (res.ok) {
+      const list = document.getElementById('comments-list-' + postId);
+      list.innerHTML += `<div class="comment-item"><strong style="color:var(--blue);">@${esc(comment.username)}</strong> ${esc(comment.content)} <small style="color:var(--text-muted);">maintenant</small></div>`;
+      document.getElementById('comments-' + postId).classList.add('open');
+    }
+  } catch {}
+}
+
+function previewPostImg(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    postImgData = e.target.result;
+    document.getElementById('post-img-thumb').src = postImgData;
+    document.getElementById('post-img-preview').style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearPostImg() {
+  postImgData = null;
+  document.getElementById('post-img-preview').style.display = 'none';
+  document.getElementById('post-img-input').value = '';
+}
+
+async function createPost() {
+  const content = document.getElementById('post-text').value.trim();
+  if (!content && !postImgData) { alert('Écrivez quelque chose ou ajoutez une photo.'); return; }
+  try {
+    const res = await fetch('/api/posts?action=create', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username: currentUser.username, content: content || ' ', imageData: postImgData}) });
+    if (res.ok) {
+      document.getElementById('post-text').value = '';
+      clearPostImg();
+      loadFeed();
+    }
+  } catch {}
+}
+
+/* ========== CHAT ========== */
+async function loadUsers() {
+  try {
+    const res = await fetch('/api/users?action=list');
+    const users = await res.json();
+    const others = users.filter(u => u.username !== currentUser.username);
+    const el = document.getElementById('user-list');
+    if (!others.length) { el.innerHTML='<p style="color:var(--text-muted);font-size:0.82rem;">Aucun autre utilisateur.</p>'; return; }
+    el.innerHTML = others.map(u =>
+      `<div class="user-list-item" id="uitem-${esc(u.username)}" onclick="openChat('${esc(u.username)}','${esc(u.name)}')">
+        <div class="avatar" style="width:34px;height:34px;font-size:0.85rem;">${u.username.charAt(0).toUpperCase()}</div>
+        <div><div style="font-size:0.85rem;font-weight:500;">${esc(u.username)}</div><div style="font-size:0.75rem;color:var(--text-muted);">${esc(u.name)}</div></div>
+      </div>`
+    ).join('');
+  } catch { document.getElementById('user-list').innerHTML='<p style="color:var(--danger)">Erreur de chargement.</p>'; }
+}
+
+function openChat(username, name) {
+  chatTarget = username;
+  document.querySelectorAll('.user-list-item').forEach(el => el.classList.remove('active'));
+  const item = document.getElementById('uitem-' + username);
+  if (item) item.classList.add('active');
+  document.getElementById('no-chat').classList.add('hidden');
+  document.getElementById('chat-container').classList.remove('hidden');
+  document.getElementById('chat-avatar').textContent = username.charAt(0).toUpperCase();
+  document.getElementById('chat-username-disp').textContent = username + ' (' + name + ')';
+  if (chatInterval) clearInterval(chatInterval);
+  loadMessages();
+  chatInterval = setInterval(loadMessages, 2000);
+}
+
+async function loadMessages() {
+  if (!chatTarget) return;
+  try {
+    const res = await fetch(`/api/messages?from=${encodeURIComponent(currentUser.username)}&to=${encodeURIComponent(chatTarget)}`);
+    const msgs = await res.json();
+    const el = document.getElementById('chat-messages');
+    const atBottom = el.scrollHeight - el.clientHeight <= el.scrollTop + 5;
+    el.innerHTML = msgs.map(m => {
+      const isOut = m.fromUser === currentUser.username;
+      let content = '';
+      if (m.type === 'image') {
+        content = `<img class="msg-img" src="${m.message}" alt="image">`;
+      } else if (m.type === 'voice') {
+        if (m.message.startsWith('http')) {
+          content = `<audio controls style="max-width:200px;"><source src="${m.message}"></audio>`;
+        } else {
+          content = `<audio controls style="max-width:200px;"><source src="${m.message}"></audio>`;
+        }
+      } else {
+        content = esc(m.message);
+      }
+      return `<div class="msg ${isOut?'msg-out':'msg-in'}">${content}<small>${fmtTime(m.createdAt)}</small></div>`;
+    }).join('');
+    if (atBottom || msgs.length === 0) el.scrollTop = el.scrollHeight;
+  } catch {}
+}
+
+async function sendMessage() {
+  const input = document.getElementById('msg-input');
+  const message = input.value.trim();
+  if (!message || !chatTarget) return;
+  input.value = '';
+  await fetch('/api/messages', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({from:currentUser.username,to:chatTarget,message,type:'text'}) });
+  loadMessages();
+}
+
+async function sendVoice() {
+  await syncUserRights();
+  if (!currentUser.canUseVoice) {
+    alert('🔒 Fonction vocale non activée. Contactez l\'admin via WhatsApp : +50937081286');
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    alert('Votre navigateur ne supporte pas l\'enregistrement vocal.');
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const recorder = new MediaRecorder(stream);
+    const chunks = [];
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(chunks, { type: 'audio/webm' });
+      const reader = new FileReader();
+      reader.onload = async e => {
+        await fetch('/api/messages', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({from:currentUser.username,to:chatTarget,message:e.target.result,type:'voice'}) });
+        loadMessages();
+      };
+      reader.readAsDataURL(blob);
+    };
+    recorder.start();
+    const duration = 10000;
+    alert('🎤 Enregistrement en cours (10 secondes max)... Cliquez OK pour arrêter.');
+    recorder.stop();
+  } catch { alert('Impossible d\'accéder au microphone.'); }
+}
+
+function triggerImageChat() {
+  syncUserRights().then(() => {
+    if (!currentUser.canUseImage) {
+      alert('🔒 Fonction image non activée. Contactez l\'admin via WhatsApp : +50937081286');
+      return;
+    }
+    document.getElementById('chat-img-input').click();
+  });
+}
+
+async function sendImage(event) {
+  const file = event.target.files[0];
+  if (!file || !chatTarget) return;
+  const reader = new FileReader();
+  reader.onload = async e => {
+    await fetch('/api/messages', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({from:currentUser.username,to:chatTarget,message:e.target.result,type:'image'}) });
+    loadMessages();
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
+
+/* ========== AVATAR ========== */
+async function uploadAvatar(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async e => {
+    const base64 = e.target.result;
+    try {
+      const res = await fetch('/api/storage?action=upload', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ bucket:'avatars', path: currentUser.username + '/avatar.jpg', data: base64, contentType: file.type })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        // Afficher avatar comme image
+        const avatarEls = document.querySelectorAll('#my-avatar, #post-avatar');
+        avatarEls.forEach(el => {
+          el.innerHTML = `<img src="${data.url}?t=${Date.now()}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+        });
+        alert('✅ Photo de profil mise à jour !');
+      }
+    } catch { alert('Erreur lors de l'upload.'); }
+  };
+  reader.readAsDataURL(file);
+}
+
+async function loadMyAvatar() {
+  // Charger avatar depuis Supabase
+  const url = `https://bawhnhjwsagjpwedxzqg.supabase.co/storage/v1/object/public/avatars/${currentUser.username}/avatar.jpg`;
+  const img = new Image();
+  img.onload = () => {
+    document.querySelectorAll('#my-avatar, #post-avatar').forEach(el => {
+      el.innerHTML = `<img src="${url}?t=${Date.now()}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+    });
+  };
+  img.onerror = () => {
+    const letter = currentUser.username.charAt(0).toUpperCase();
+    document.querySelectorAll('#my-avatar, #post-avatar').forEach(el => { el.textContent = letter; });
+  };
+  img.src = url;
+}
+
+/* ========== NOTIFICATIONS ========== */
+let notifOpen = false;
+async function loadNotifCount() {
+  try {
+    const res = await fetch(`/api/notifications?action=unread-count&username=${encodeURIComponent(currentUser.username)}`);
+    const data = await res.json();
+    const badge = document.getElementById('notif-badge');
+    if (data.count > 0) {
+      badge.textContent = data.count;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  } catch {}
+}
+
+async function toggleNotifs() {
+  const panel = document.getElementById('notif-panel');
+  notifOpen = !notifOpen;
+  panel.classList.toggle('hidden', !notifOpen);
+  if (notifOpen) loadNotifs();
+}
+
+async function loadNotifs() {
+  try {
+    const res = await fetch(`/api/notifications?action=list&username=${encodeURIComponent(currentUser.username)}`);
+    const notifs = await res.json();
+    const el = document.getElementById('notif-list');
+    el.innerHTML = notifs.length ? notifs.map(n =>
+      `<div class="notif-item ${n.isRead ? '' : 'unread'}" onclick="window.location='${n.link||'#'}'">
+        <div style="font-weight:600;">${esc(n.title)}</div>
+        <div style="color:var(--text-muted);font-size:0.78rem;">${esc(n.body)}</div>
+        <div style="font-size:0.7rem;color:var(--text-muted);">${new Date(n.createdAt).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</div>
+      </div>`
+    ).join('') : '<div style="color:var(--text-muted);font-size:0.82rem;text-align:center;padding:20px;">Aucune notification</div>';
+  } catch {}
+}
+
+async function markAllRead() {
+  await fetch('/api/notifications?action=mark-read', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username: currentUser.username}) });
+  document.getElementById('notif-badge').classList.add('hidden');
+  loadNotifs();
+}
+
+// Fermer panel notifs en cliquant ailleurs
+document.addEventListener('click', e => {
+  const panel = document.getElementById('notif-panel');
+  if (notifOpen && panel && !panel.contains(e.target) && !e.target.closest('.notif-btn')) {
+    notifOpen = false;
+    panel.classList.add('hidden');
+  }
+});
+
+/* ========== VOICE FIX — enregistrement réel avec upload Supabase ========== */
+let mediaRecorder = null;
+let audioChunks = [];
+let recordingInterval = null;
+
+async function sendVoice() {
+  await syncUserRights();
+  if (!currentUser.canUseVoice) {
+    alert('🔒 Fonction vocale non activée. Contactez l'admin : +50937081286'); return;
+  }
+  if (!chatTarget) { alert('Sélectionnez un destinataire.'); return; }
+  if (!navigator.mediaDevices) { alert('Votre navigateur ne supporte pas le micro.'); return; }
+
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    // Arrêter l'enregistrement
+    mediaRecorder.stop();
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/ogg' });
+    audioChunks = [];
+
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+
+    mediaRecorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      clearInterval(recordingInterval);
+      document.getElementById('voice-recording-box')?.remove();
+      document.getElementById('spin-btn') && (document.getElementById('spin-btn').disabled = false);
+
+      const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType });
+      const reader = new FileReader();
+      reader.onload = async e2 => {
+        const base64 = e2.target.result;
+        // Upload vers Supabase
+        const path = `voice/${currentUser.username}_${Date.now()}.webm`;
+        const uploadRes = await fetch('/api/storage?action=upload', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ bucket:'voice-messages', path, data: base64, contentType: blob.type })
+        });
+        const uploadData = await uploadRes.json();
+        const audioUrl = uploadData.ok ? uploadData.url : base64;
+        // Envoyer comme message
+        await fetch('/api/messages', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({from:currentUser.username, to:chatTarget, message: audioUrl, type:'voice'})
+        });
+        loadMessages();
+      };
+      reader.readAsDataURL(blob);
+    };
+
+    mediaRecorder.start(100);
+
+    // UI d'enregistrement
+    const alertEl = document.getElementById('spin-alert') || document.querySelector('.chat-input');
+    let secs = 0;
+    const box = document.createElement('div');
+    box.id = 'voice-recording-box';
+    box.className = 'voice-recording';
+    box.innerHTML = `<div class="voice-dot"></div><span id="voice-timer">🎤 Enregistrement : 0s (max 60s)</span><button onclick="document.getElementById('spin-btn2')?.click()" class="btn btn-danger" style="padding:5px 12px;font-size:0.78rem;" onclick="stopVoice()">⏹ Stop</button>`;
+    document.querySelector('.chat-input').insertAdjacentElement('afterend', box);
+
+    recordingInterval = setInterval(() => {
+      secs++;
+      const timerEl = document.getElementById('voice-timer');
+      if (timerEl) timerEl.textContent = `🎤 Enregistrement : ${secs}s (max 60s)`;
+      if (secs >= 60) mediaRecorder.stop();
+    }, 1000);
+
+  } catch(err) {
+    alert('Impossible d'accéder au microphone : ' + err.message);
+  }
+}
+
+function stopVoice() { if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop(); }
+
+
+const saved = sessionStorage.getItem('socialUser');
+if (saved) { currentUser = JSON.parse(saved); showSocial(); }
+</script>
+
+<!-- OneSignal Push Notifications -->
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "6380264c-de65-4ba2-870a-7f9ac5ce8998",
+      notifyButton: { enable: false },
+      allowLocalhostAsSecureOrigin: true,
+    });
+    // Tag user si connecté
+    
+/* ========== AVATAR ========== */
+async function uploadAvatar(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async e => {
+    const base64 = e.target.result;
+    try {
+      const res = await fetch('/api/storage?action=upload', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ bucket:'avatars', path: currentUser.username + '/avatar.jpg', data: base64, contentType: file.type })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        // Afficher avatar comme image
+        const avatarEls = document.querySelectorAll('#my-avatar, #post-avatar');
+        avatarEls.forEach(el => {
+          el.innerHTML = `<img src="${data.url}?t=${Date.now()}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+        });
+        alert('✅ Photo de profil mise à jour !');
+      }
+    } catch { alert('Erreur lors de l'upload.'); }
+  };
+  reader.readAsDataURL(file);
+}
+
+async function loadMyAvatar() {
+  // Charger avatar depuis Supabase
+  const url = `https://bawhnhjwsagjpwedxzqg.supabase.co/storage/v1/object/public/avatars/${currentUser.username}/avatar.jpg`;
+  const img = new Image();
+  img.onload = () => {
+    document.querySelectorAll('#my-avatar, #post-avatar').forEach(el => {
+      el.innerHTML = `<img src="${url}?t=${Date.now()}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+    });
+  };
+  img.onerror = () => {
+    const letter = currentUser.username.charAt(0).toUpperCase();
+    document.querySelectorAll('#my-avatar, #post-avatar').forEach(el => { el.textContent = letter; });
+  };
+  img.src = url;
+}
+
+/* ========== NOTIFICATIONS ========== */
+let notifOpen = false;
+async function loadNotifCount() {
+  try {
+    const res = await fetch(`/api/notifications?action=unread-count&username=${encodeURIComponent(currentUser.username)}`);
+    const data = await res.json();
+    const badge = document.getElementById('notif-badge');
+    if (data.count > 0) {
+      badge.textContent = data.count;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  } catch {}
+}
+
+async function toggleNotifs() {
+  const panel = document.getElementById('notif-panel');
+  notifOpen = !notifOpen;
+  panel.classList.toggle('hidden', !notifOpen);
+  if (notifOpen) loadNotifs();
+}
+
+async function loadNotifs() {
+  try {
+    const res = await fetch(`/api/notifications?action=list&username=${encodeURIComponent(currentUser.username)}`);
+    const notifs = await res.json();
+    const el = document.getElementById('notif-list');
+    el.innerHTML = notifs.length ? notifs.map(n =>
+      `<div class="notif-item ${n.isRead ? '' : 'unread'}" onclick="window.location='${n.link||'#'}'">
+        <div style="font-weight:600;">${esc(n.title)}</div>
+        <div style="color:var(--text-muted);font-size:0.78rem;">${esc(n.body)}</div>
+        <div style="font-size:0.7rem;color:var(--text-muted);">${new Date(n.createdAt).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</div>
+      </div>`
+    ).join('') : '<div style="color:var(--text-muted);font-size:0.82rem;text-align:center;padding:20px;">Aucune notification</div>';
+  } catch {}
+}
+
+async function markAllRead() {
+  await fetch('/api/notifications?action=mark-read', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username: currentUser.username}) });
+  document.getElementById('notif-badge').classList.add('hidden');
+  loadNotifs();
+}
+
+// Fermer panel notifs en cliquant ailleurs
+document.addEventListener('click', e => {
+  const panel = document.getElementById('notif-panel');
+  if (notifOpen && panel && !panel.contains(e.target) && !e.target.closest('.notif-btn')) {
+    notifOpen = false;
+    panel.classList.add('hidden');
+  }
+});
+
+/* ========== VOICE FIX — enregistrement réel avec upload Supabase ========== */
+let mediaRecorder = null;
+let audioChunks = [];
+let recordingInterval = null;
+
+async function sendVoice() {
+  await syncUserRights();
+  if (!currentUser.canUseVoice) {
+    alert('🔒 Fonction vocale non activée. Contactez l'admin : +50937081286'); return;
+  }
+  if (!chatTarget) { alert('Sélectionnez un destinataire.'); return; }
+  if (!navigator.mediaDevices) { alert('Votre navigateur ne supporte pas le micro.'); return; }
+
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    // Arrêter l'enregistrement
+    mediaRecorder.stop();
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/ogg' });
+    audioChunks = [];
+
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+
+    mediaRecorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      clearInterval(recordingInterval);
+      document.getElementById('voice-recording-box')?.remove();
+      document.getElementById('spin-btn') && (document.getElementById('spin-btn').disabled = false);
+
+      const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType });
+      const reader = new FileReader();
+      reader.onload = async e2 => {
+        const base64 = e2.target.result;
+        // Upload vers Supabase
+        const path = `voice/${currentUser.username}_${Date.now()}.webm`;
+        const uploadRes = await fetch('/api/storage?action=upload', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ bucket:'voice-messages', path, data: base64, contentType: blob.type })
+        });
+        const uploadData = await uploadRes.json();
+        const audioUrl = uploadData.ok ? uploadData.url : base64;
+        // Envoyer comme message
+        await fetch('/api/messages', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({from:currentUser.username, to:chatTarget, message: audioUrl, type:'voice'})
+        });
+        loadMessages();
+      };
+      reader.readAsDataURL(blob);
+    };
+
+    mediaRecorder.start(100);
+
+    // UI d'enregistrement
+    const alertEl = document.getElementById('spin-alert') || document.querySelector('.chat-input');
+    let secs = 0;
+    const box = document.createElement('div');
+    box.id = 'voice-recording-box';
+    box.className = 'voice-recording';
+    box.innerHTML = `<div class="voice-dot"></div><span id="voice-timer">🎤 Enregistrement : 0s (max 60s)</span><button onclick="document.getElementById('spin-btn2')?.click()" class="btn btn-danger" style="padding:5px 12px;font-size:0.78rem;" onclick="stopVoice()">⏹ Stop</button>`;
+    document.querySelector('.chat-input').insertAdjacentElement('afterend', box);
+
+    recordingInterval = setInterval(() => {
+      secs++;
+      const timerEl = document.getElementById('voice-timer');
+      if (timerEl) timerEl.textContent = `🎤 Enregistrement : ${secs}s (max 60s)`;
+      if (secs >= 60) mediaRecorder.stop();
+    }, 1000);
+
+  } catch(err) {
+    alert('Impossible d'accéder au microphone : ' + err.message);
+  }
+}
+
+function stopVoice() { if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop(); }
+
+
+const saved = sessionStorage.getItem('socialUser');
+    if (saved) {
+      const user = JSON.parse(saved);
+      OneSignal.User.addTag("username", user.username);
+      OneSignal.login(user.username);
+    }
+  });
+</script>
+
+</body>
+</html>
